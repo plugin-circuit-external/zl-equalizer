@@ -32,6 +32,7 @@ notice = ["wclap/fonts/LICENSE.txt"]
 # The README credits them, without saying which icons
 [[component]]
 name = "Material Symbols"
+kind = "artwork"
 license = "Apache-2.0"
 url = "https://github.com/google/material-design-icons"
 copyright = ["Google"]
