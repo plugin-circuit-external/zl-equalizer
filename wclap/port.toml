@@ -19,7 +19,7 @@ copyright = ["Copyright 2016 The Inter Project Authors (https://github.com/rsms/
 paths = ["assets/font/Inter-Subset-Medium.ttf"]
 notice = ["licenses/inter_OFL.md"]
 
-# What Inter's subset doesn't have: the translated tooltips and the user's names of presets
+# What Inter's subset doesn't have: the translated tooltips, Latin, Greek and Cyrillic. Not every character of a preset's name
 [[component]]
 name = "Noto Sans SC"
 kind = "font"
@@ -45,4 +45,4 @@ license = "LGPL-2.1-or-later"
 url = "https://github.com/stevengj/nlopt/tree/master/src/algs/luksan"
 copyright = ["Copyright Jan Vlcek, 2007", "Copyright Ladislav Luksan, 2007"]
 paths = ["nlopt/src/algs/luksan"]
-notice = ["nlopt/src/algs/luksan/COPYRIGHT"]
+notice = ["nlopt/src/algs/luksan/COPYRIGHT", "wclap/licenses/LGPL-2.1.txt"]

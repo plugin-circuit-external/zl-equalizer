@@ -68,6 +68,11 @@ namespace zlpanel {
 
         MatchPhase getMatchPhase() const;
 
+#if ZLEQUALIZER_NO_THREADS
+        /** drop a fit that hasn't ended */
+        void cancelMatch();
+#endif
+
         void setMatchLimit(float match_limit);
 
         void updateMatchNumBand(size_t num_band);
@@ -164,6 +169,12 @@ namespace zlpanel {
         void runAnalyze(const juce::Thread& thread, MeterDisplayPanel* meter_panel);
 
         bool runMatch(const juce::Thread& thread);
+
+#if ZLEQUALIZER_NO_THREADS
+        std::vector<float> bands_before_match_;
+
+        std::vector<float> getBands() const;
+#endif
 
         void processMainFFT();
 

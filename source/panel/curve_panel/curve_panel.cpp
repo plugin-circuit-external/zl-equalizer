@@ -266,6 +266,12 @@ namespace zlpanel {
             const auto idx = static_cast<int>(std::round(f));
             match_fft_panel_.setVisible(idx > 0);
             is_match_on_.store(idx > 0, std::memory_order::relaxed);
+#if ZLEQUALIZER_NO_THREADS
+            if (idx == 0) {
+                // the fit would only go on when the panel opens again, and replace the bands the user has made since
+                match_fft_panel_.cancelMatch();
+            }
+#endif
             scale_panel_.setVisible(idx > 0);
             fft_panel_.setVisible(idx == 0);
             response_panel_.setVisible(idx != 1 && idx != 2);

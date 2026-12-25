@@ -138,6 +138,26 @@ namespace zlpanel {
         match_phase_.store(match_phase, std::memory_order::relaxed);
     }
 
+#if ZLEQUALIZER_NO_THREADS
+    void MatchFFTPanel::cancelMatch() {
+        optimizer_.reset();
+        cancelPendingUpdate();
+        match_phase_.store(MatchPhase::kAnalyze, std::memory_order::release);
+    }
+
+    std::vector<float> MatchFFTPanel::getBands() const {
+        std::vector<float> values;
+        for (size_t band = 0; band < zlp::kBandNum; ++band) {
+            for (const auto* id : {zlp::PFilterStatus::kID, zlp::PFilterType::kID, zlp::POrder::kID,
+                                   zlp::PFreq::kID, zlp::PGain::kID, zlp::PQ::kID}) {
+                values.push_back(p_ref_.parameters_.getRawParameterValue(id + std::to_string(band))->load(
+                    std::memory_order::relaxed));
+            }
+        }
+        return values;
+    }
+#endif
+
     MatchFFTPanel::MatchPhase MatchFFTPanel::getMatchPhase() const {
         return match_phase_.load(std::memory_order::relaxed);
     }
@@ -361,6 +381,9 @@ namespace zlpanel {
                 diffs
             );
             optimizer_->start(zlp::kBandNum);
+#if ZLEQUALIZER_NO_THREADS
+            bands_before_match_ = getBands();
+#endif
         }
 #if ZLEQUALIZER_NO_THREADS
         // on the message thread: go on with the next call
@@ -666,6 +689,13 @@ namespace zlpanel {
     }
 
     void MatchFFTPanel::handleAsyncUpdate() {
+#if ZLEQUALIZER_NO_THREADS
+        // the fit takes seconds here: it must not replace a state that was loaded in the meantime
+        if (getBands() != bands_before_match_) {
+            base_.setPanelProperty(zlgui::PanelSettingIdx::kMatchPanel, 1.0);
+            return;
+        }
+#endif
         match_result_.pull();
         const auto match_result = match_result_.getReader();
         base_.setPanelProperty(zlgui::PanelSettingIdx::kMatchPanel, 3.0);

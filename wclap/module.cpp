@@ -28,7 +28,9 @@ struct Page final : wclap_juce::PageExtension
         }
         else if (Controls received {}; type == kControls && read (payload, size, received))
         {
-            applyControls (p.getController(), received);
+            pageControls = received;
+            if (pageIsOpen)
+                applyControls (p.getController(), received);
         }
         else if (type == kView)
         {
@@ -52,6 +54,7 @@ struct Page final : wclap_juce::PageExtension
         files.forget();
         justOpened = true;
         controls.numSoloGainResets = 0; // the page counts from the start
+        pageControls = {};
     }
 
     void update (juce::AudioProcessor& processor, const Sender& send) override
@@ -68,7 +71,10 @@ struct Page final : wclap_juce::PageExtension
         }
 
         if (! pageIsOpen.exchange (true))
+        {
             controller.setEditorON (true);
+            applyControls (controller, pageControls); // the page only sends them when they change
+        }
 
         Engine engine;
         std::memset (&engine, 0, sizeof (engine));
@@ -85,16 +91,22 @@ struct Page final : wclap_juce::PageExtension
 
     bool needsMainThread (juce::AudioProcessor&) const noexcept override { return pageIsOpen.load (std::memory_order_relaxed); }
 
-    /** The original's editor switches all this off when it closes. Nobody tells the module, but the updates stop. */
+    /** The original's editor switches all this off when it closes. Nobody tells the module, but the updates stop. They also
+        stop while the host runs no audio, but then nothing runs here either: only time in which this is called counts. */
     void runMainThread (juce::AudioProcessor& processor) override
     {
-        if (! pageIsOpen || juce::Time::getMillisecondCounter() - lastUpdate < 1000)
+        const auto now = juce::Time::getMillisecondCounter();
+        if (now - std::exchange (lastRun, now) > 200)
+            lastUpdate = now;
+        if (! pageIsOpen || now - lastUpdate < 1000)
             return;
 
         pageIsOpen = false;
         auto& controller = static_cast<PluginProcessor&> (processor).getController();
         controller.setEditorON (false);
-        applyControls (controller, {});
+        Controls off;
+        off.numSoloGainResets = controls.numSoloGainResets;
+        applyControls (controller, off);
     }
 
 private:
@@ -168,11 +180,11 @@ private:
 
     wclap_juce::FileSync files { getUserFolder() };
     Engine sentEngine {};
-    Controls controls;
+    Controls controls, pageControls; // in the engine, and what the page sent last
     std::array<std::vector<float>, AudioHeader::numChannels> channels;
     std::vector<uint8_t> frame;
     std::atomic<bool> pageIsOpen { false };
-    uint32_t lastUpdate = 0;
+    uint32_t lastUpdate = 0, lastRun = 0;
     bool justOpened = false;
 };
 } // namespace

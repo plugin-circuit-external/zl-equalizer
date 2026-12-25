@@ -29,6 +29,10 @@ difference is at most 0.0000006.
 - The folder button of the presets imports files, as there is no folder to show. The folder button of the settings does nothing.
 - Moving many static bands with steep slopes at once is expensive, as in the original: with 24 bands of 96 dB/oct in zero phase, all
   moved in every block, a block of 128 took 7 ms on an Apple Silicon Mac, more than the 2.7 ms it lasts. One moved band takes 0.4 ms.
+- Names of presets show gaps for characters outside of the fonts: these have Latin, Greek and Cyrillic, but of Chinese and Japanese
+  only the characters in the tooltips. The names themselves are kept.
+- A fit of EQ match takes about three seconds instead of up to one. It is dropped when its panel closes or the bands change in the
+  meantime, as by a loaded state. The original ends it, opens the panel again and replaces the bands.
 - While the host runs no audio, the sum curve doesn't follow the gain of dynamic bands: it comes from the audio.
 - As in the original, auto gain clips the output at 0 dB.
 
@@ -44,7 +48,8 @@ Not tested: the page in a native host, long sessions, touch.
   `ZLEQUALIZER_NO_THREADS`.
 - `eq_match_optimizer.hpp`, `match_fft_panel`: the fit of EQ match is divided into steps, so that the page stays responsive.
 - `logo_panel.cpp`: the name in place of the logos with `ZLEQUALIZER_TEXT_LOGO`.
-- `preset_browser`: importing files with `ZLEQUALIZER_IMPORT_PRESETS`.
+- `preset_browser`: importing files with `ZLEQUALIZER_IMPORT_PRESETS`. Presets and groups whose name starts with `~` were written
+  outside of the presets' folder.
 - `compact_combobox`, `item_tooltip.hpp`: tooltips of menu items without the author's changes to JUCE.
 
 ## Licences
