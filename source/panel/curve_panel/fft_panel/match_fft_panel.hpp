@@ -155,6 +155,7 @@ namespace zlpanel {
 
         std::atomic<MatchPhase> match_phase_{MatchPhase::kAnalyze};
         TriBuffer<MatchResult> match_result_;
+        std::unique_ptr<zlchore::eq_match::EqMatchOptimizer> optimizer_;
 
         std::atomic<float> match_limit_{12.f};
 
@@ -162,7 +163,7 @@ namespace zlpanel {
 
         void runAnalyze(const juce::Thread& thread, MeterDisplayPanel* meter_panel);
 
-        void runMatch(const juce::Thread& thread);
+        bool runMatch(const juce::Thread& thread);
 
         void processMainFFT();
 

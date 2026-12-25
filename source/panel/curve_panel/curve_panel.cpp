@@ -14,7 +14,7 @@ namespace zlpanel {
     CurvePanel::CurvePanel(PluginProcessor& p,
                            zlgui::UIState& base,
                            multilingual::TooltipHelper& tooltip_helper) :
-        Thread("curve_panel"),
+        WorkerThread("curve_panel"),
         base_(base),
         value_display_on_ref_(*p.parameters_NA_.getRawParameterValue(zlstate::PValueDisplayON::kID)),
         meter_display_on_ref_(*p.parameters_NA_.getRawParameterValue(zlstate::PMeterDisplayON::kID)),
@@ -62,28 +62,20 @@ namespace zlpanel {
         response_panel_.notify();
     }
 
-    void CurvePanel::run() {
-        bool meter_was_on{false};
-        while (!threadShouldExit()) {
-            const auto flag = wait(-1);
-            juce::ignoreUnused(flag);
-            if (threadShouldExit()) {
-                return;
-            }
-            const auto meter_on = meter_display_on_ref_.load(std::memory_order::relaxed) > .5f;
-            auto* meter = meter_on ? &meter_panel_.getDisplayPanel() : nullptr;
-            if (meter_on && !meter_was_on) {
-                meter->reset();
-            }
-            meter_was_on = meter_on;
-            if (is_match_on_.load(std::memory_order::relaxed)) {
-                match_fft_panel_.run(*this, meter);
-            } else {
-                fft_panel_.run(*this, meter);
-            }
-            if (meter != nullptr && !threadShouldExit()) {
-                meter->run(juce::Time::getMillisecondCounterHiRes() * .001);
-            }
+    void CurvePanel::runOnce() {
+        const auto meter_on = meter_display_on_ref_.load(std::memory_order::relaxed) > .5f;
+        auto* meter = meter_on ? &meter_panel_.getDisplayPanel() : nullptr;
+        if (meter_on && !meter_was_on_) {
+            meter->reset();
+        }
+        meter_was_on_ = meter_on;
+        if (is_match_on_.load(std::memory_order::relaxed)) {
+            match_fft_panel_.run(*this, meter);
+        } else {
+            fft_panel_.run(*this, meter);
+        }
+        if (meter != nullptr && !threadShouldExit()) {
+            meter->run(juce::Time::getMillisecondCounterHiRes() * .001);
         }
     }
 
@@ -254,6 +246,7 @@ namespace zlpanel {
     }
 
     void CurvePanel::startThreads() {
+        meter_was_on_ = false;
         startThread(juce::Thread::Priority::low);
         response_panel_.startThread(juce::Thread::Priority::low);
     }

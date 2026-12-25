@@ -13,7 +13,7 @@ namespace zlpanel {
     ResponsePanel::ResponsePanel(PluginProcessor& p,
                                  zlgui::UIState& base,
                                  const multilingual::TooltipHelper& tooltip_helper) :
-        Thread("response"),
+        WorkerThread("response"),
         p_ref_(p), base_(base),
         gain_scale_(*p.parameters_.getRawParameterValue(zlp::PGainScale::kID)),
         single_panel_(p, base, message_not_off_indices_),
@@ -241,52 +241,45 @@ namespace zlpanel {
         dragger_panel_.updateSampleRate(sample_rate);
     }
 
-    void ResponsePanel::run() {
-        while (!threadShouldExit()) {
-            const auto flag = wait(-1);
-            juce::ignoreUnused(flag);
+    void ResponsePanel::runOnce() {
+        updateCurveParas();
+        if (threadShouldExit()) {
+            return;
+        }
+        if (!updateCurveMags()) {
+            return;
+        }
+        for (size_t band = 0; band < zlp::kBandNum; ++band) {
+            single_panel_.run(band, c_filter_status_[band],
+                              to_update_base_y_flags_[band],
+                              to_update_target_y_flags_[band],
+                              xs_, c_k_, c_b_,
+                              base_mags_[band], target_mags_[band],
+                              points_[band][0].load(std::memory_order::relaxed),
+                              points_[band][3].load(std::memory_order::relaxed),
+                              points_[band][4].load(std::memory_order::relaxed),
+                              points_[band][1].load(std::memory_order::relaxed),
+                              points_[band][2].load(std::memory_order::relaxed),
+                              to_update_side_y_flags_[band],
+                              side_points_[band][1].load(std::memory_order::relaxed),
+                              side_points_[band][2].load(std::memory_order::relaxed),
+                              ideal_[band].getParas().filter_type == zldsp::filter::kAllPass,
+                              ideal_[band].getParas().order == 1);
+            to_update_base_y_flags_[band] = false;
+            to_update_target_y_flags_[band] = false;
+            to_update_side_y_flags_[band] = false;
             if (threadShouldExit()) {
-                break;
+                return;
             }
-            updateCurveParas();
+        }
+        for (size_t lr = 0; lr < 5; ++lr) {
+            sum_panel_.run(lr, to_update_lr_flags_[lr], is_lr_not_off_flags_[lr],
+                           on_lr_indices_[lr],
+                           xs_, c_k_, c_b_,
+                           dynamic_mags_);
+            to_update_lr_flags_[lr] = false;
             if (threadShouldExit()) {
-                break;
-            }
-            if (!updateCurveMags()) {
-                break;
-            }
-            for (size_t band = 0; band < zlp::kBandNum; ++band) {
-                single_panel_.run(band, c_filter_status_[band],
-                                  to_update_base_y_flags_[band],
-                                  to_update_target_y_flags_[band],
-                                  xs_, c_k_, c_b_,
-                                  base_mags_[band], target_mags_[band],
-                                  points_[band][0].load(std::memory_order::relaxed),
-                                  points_[band][3].load(std::memory_order::relaxed),
-                                  points_[band][4].load(std::memory_order::relaxed),
-                                  points_[band][1].load(std::memory_order::relaxed),
-                                  points_[band][2].load(std::memory_order::relaxed),
-                                  to_update_side_y_flags_[band],
-                                  side_points_[band][1].load(std::memory_order::relaxed),
-                                  side_points_[band][2].load(std::memory_order::relaxed),
-                                  ideal_[band].getParas().filter_type == zldsp::filter::kAllPass,
-                                  ideal_[band].getParas().order == 1);
-                to_update_base_y_flags_[band] = false;
-                to_update_target_y_flags_[band] = false;
-                to_update_side_y_flags_[band] = false;
-                if (threadShouldExit()) {
-                    break;
-                }
-            }
-            for (size_t lr = 0; lr < 5; ++lr) {
-                sum_panel_.run(lr, to_update_lr_flags_[lr], is_lr_not_off_flags_[lr],
-                               on_lr_indices_[lr],
-                               xs_, c_k_, c_b_,
-                               dynamic_mags_);
-                to_update_lr_flags_[lr] = false;
-                if (threadShouldExit()) {
-                    break;
-                }
+                return;
             }
         }
     }

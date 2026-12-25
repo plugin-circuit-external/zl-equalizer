@@ -124,9 +124,71 @@ namespace zlp {
         output_gain_.prepare(sample_rate, max_num_samples, 0.5);
 
         delay_.prepare(sample_rate, max_num_samples, 2, 0.021);
+        updateLatency();
         to_update_delay_.signal();
         to_update_output_.signal();
         to_update_.signal();
+    }
+
+    void Controller::updateLatency() {
+        switch (filter_structure_.load(std::memory_order::relaxed)) {
+        case kMatched: {
+            correction_latency_.store(match_stereo_fir_.getLatency(), std::memory_order::relaxed);
+            break;
+        }
+        case kMixed: {
+            correction_latency_.store(mixed_stereo_fir_.getLatency(), std::memory_order::relaxed);
+            break;
+        }
+        case kZero: {
+            correction_latency_.store(zero_stereo_fir_.getLatency(), std::memory_order::relaxed);
+            break;
+        }
+        case kMinimum:
+        case kSVF:
+        case kParallel:
+        default: {
+            correction_latency_.store(0, std::memory_order::relaxed);
+        }
+        }
+        const auto delay_second = delay_second_.load(std::memory_order::relaxed);
+        delay_.setDelay(std::abs(delay_second) > 1e-6 ? delay_second : 0.);
+        delay_latency_.store(delay_.getDelayInSamples(), std::memory_order::relaxed);
+        handleAsyncUpdate();
+    }
+
+    Controller::DisplayValues Controller::getDisplayValues() const {
+        DisplayValues values;
+        for (size_t i = 0; i < kBandNum; ++i) {
+            values.current_gains[i] = getCurrentGain(i);
+            values.side_loudness[i] = getSideLoudness(i);
+            values.learned_thresholds[i] = getLearnedThreshold(i);
+            values.learned_knees[i] = getLearnedKnee(i);
+        }
+        values.displayed_gain = getDisplayedGain();
+        values.lufs_diff = getLUFSMatcherDiff();
+        return values;
+    }
+
+    void Controller::setDisplayValues(const DisplayValues& values) {
+        for (size_t i = 0; i < kBandNum; ++i) {
+            current_gains_[i].store(values.current_gains[i], std::memory_order::relaxed);
+            dynamic_side_loudness_display_[i].store(values.side_loudness[i], std::memory_order::relaxed);
+            learned_thresholds_[i].store(values.learned_thresholds[i], std::memory_order::relaxed);
+            learned_knees_[i].store(values.learned_knees[i], std::memory_order::relaxed);
+        }
+        displayed_gain_.store(values.displayed_gain, std::memory_order::relaxed);
+        loudness_matcher_.setDiff(values.lufs_diff);
+    }
+
+    Controller::EditorControls Controller::takeEditorControls() {
+        return {
+            solo_gain_db_.load(std::memory_order::relaxed),
+            static_cast<uint32_t>(solo_whole_idx_.load(std::memory_order::relaxed)),
+            to_reset_solo_gain_.check(),
+            match_bypass_on_.load(std::memory_order::relaxed),
+            loudness_matcher_on_.load(std::memory_order::relaxed)
+        };
     }
 
     void Controller::prepareBuffer() {

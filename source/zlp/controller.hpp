@@ -279,6 +279,26 @@ namespace zlp {
             return displayed_gain_.load(std::memory_order::relaxed);
         }
 
+        /** what an editor shows of the engine, for an editor which runs with another instance */
+        struct DisplayValues {
+            std::array<double, kBandNum> current_gains, side_loudness, learned_thresholds, learned_knees;
+            double displayed_gain, lufs_diff;
+        };
+
+        DisplayValues getDisplayValues() const;
+
+        void setDisplayValues(const DisplayValues& values);
+
+        /** what an editor sets beside the parameters */
+        struct EditorControls {
+            double solo_gain;
+            uint32_t solo_whole_idx;
+            bool reset_solo_gain, match_bypass_on, loudness_match_on;
+        };
+
+        /** reset_solo_gain is true once after resetSoloGain(), if this instance doesn't process */
+        EditorControls takeEditorControls();
+
     private:
         juce::AudioProcessor& p_ref_;
         zlchore::thread::Notifier to_update_{false};
@@ -458,6 +478,9 @@ namespace zlp {
         std::atomic<int> delay_latency_{0};
         bool c_delay_on_{false};
         zldsp::delay::IntegerDelay<double> delay_{};
+
+        /** update the latency before the first block */
+        void updateLatency();
 
         void prepareBuffer();
 

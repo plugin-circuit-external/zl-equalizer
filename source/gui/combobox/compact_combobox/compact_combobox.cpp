@@ -8,6 +8,7 @@
 // You should have received a copy of the GNU Affero General Public License along with ZLEqualizer. If not, see <https://www.gnu.org/licenses/>.
 
 #include "compact_combobox.hpp"
+#include "item_tooltip.hpp"
 
 #include <utility>
 
@@ -25,7 +26,7 @@ namespace zlgui::combobox {
                 juce::PopupMenu::Item item;
                 item.itemID = i + 1;
                 item.text = choices[i];
-                item.tooltipText = item_labels[static_cast<size_t>(i)];
+                setItemTooltip(item, item_labels[static_cast<size_t>(i)]);
                 item.isEnabled = true;
                 item.isTicked = false;
                 menu->addItem(std::move(item));
@@ -57,7 +58,7 @@ namespace zlgui::combobox {
             item.itemID = static_cast<int>(i + 1);
             item.text = "";
             if (i < item_labels.size()) {
-                item.tooltipText = item_labels[i];
+                setItemTooltip(item, item_labels[i]);
             }
             item.isEnabled = true;
             item.isTicked = false;

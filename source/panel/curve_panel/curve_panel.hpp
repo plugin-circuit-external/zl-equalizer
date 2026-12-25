@@ -21,11 +21,12 @@
 #include "value_note_panel/value_note_panel.hpp"
 #include "meter_panel/meter_panel.hpp"
 #include "../top_panel/top_panel.hpp"
+#include "../../chore/thread/worker_thread.hpp"
 
 namespace zlpanel {
     class CurvePanel final : public juce::Component,
                              private juce::ValueTree::Listener,
-                             private juce::Thread {
+                             private zlchore::thread::WorkerThread {
     public:
         explicit CurvePanel(PluginProcessor& p, zlgui::UIState& base,
                             multilingual::TooltipHelper& tooltip_helper);
@@ -34,7 +35,7 @@ namespace zlpanel {
 
         void paintOverChildren(juce::Graphics& g) override;
 
-        void run() override;
+        void runOnce() override;
 
         void resized() override;
 
@@ -99,6 +100,7 @@ namespace zlpanel {
         ValueNoteState value_note_state_;
         double fft_max_{0.}, frequency_max_{10.};
         bool piano_roll_visible_{false};
+        bool meter_was_on_{false};
         std::atomic<bool> is_match_on_{false};
 
         void updatePianoRollVisibility();

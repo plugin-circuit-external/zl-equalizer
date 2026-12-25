@@ -66,8 +66,9 @@ namespace zlpanel {
         if (match_phase_.load(std::memory_order::relaxed) == MatchPhase::kAnalyze) {
             runAnalyze(thread, meter_panel);
         } else {
-            runMatch(thread);
-            match_phase_.store(MatchPhase::kAnalyze, std::memory_order::release);
+            if (runMatch(thread)) {
+                match_phase_.store(MatchPhase::kAnalyze, std::memory_order::release);
+            }
         }
     }
 
@@ -347,28 +348,41 @@ namespace zlpanel {
         }
     }
 
-    void MatchFFTPanel::runMatch(const juce::Thread& thread) {
-        zldsp::vector::aligned_vector<float> diffs;
-        diffs.resize(dbs_[0].size());
-        zldsp::vector::multiply(diffs.data(), dbs_[0].data(), -1.f, dbs_[0].size());
-        const auto match_limit = match_limit_.load(std::memory_order::relaxed);
-        zldsp::vector::clamp(diffs.data(), -match_limit, match_limit, diffs.size());
-        zlchore::eq_match::EqMatchOptimizer optimizer{
-            p_ref_.getAtomicSampleRate(),
-            freqs_,
-            diffs
-        };
-        auto& match_result{match_result_.getWriter()};
-        const auto num_band = optimizer.fit(
-            match_result.filter_paras_, zlp::kBandNum, [&thread]() {
-                return thread.threadShouldExit();
-            });
-        if (thread.threadShouldExit()) {
-            return;
+    bool MatchFFTPanel::runMatch(const juce::Thread& thread) {
+        if (optimizer_ == nullptr) {
+            zldsp::vector::aligned_vector<float> diffs;
+            diffs.resize(dbs_[0].size());
+            zldsp::vector::multiply(diffs.data(), dbs_[0].data(), -1.f, dbs_[0].size());
+            const auto match_limit = match_limit_.load(std::memory_order::relaxed);
+            zldsp::vector::clamp(diffs.data(), -match_limit, match_limit, diffs.size());
+            optimizer_ = std::make_unique<zlchore::eq_match::EqMatchOptimizer>(
+                p_ref_.getAtomicSampleRate(),
+                freqs_,
+                diffs
+            );
+            optimizer_->start(zlp::kBandNum);
         }
-        match_result.num_band_ = num_band;
+#if ZLEQUALIZER_NO_THREADS
+        // on the message thread: go on with the next call
+        const auto end_time = juce::Time::getMillisecondCounterHiRes() + 8.0;
+#endif
+        while (optimizer_->step([&thread]() { return thread.threadShouldExit(); })) {
+#if ZLEQUALIZER_NO_THREADS
+            if (juce::Time::getMillisecondCounterHiRes() > end_time) {
+                return false;
+            }
+#endif
+        }
+        const auto optimizer = std::move(optimizer_);
+        if (thread.threadShouldExit()) {
+            return true;
+        }
+        auto& match_result{match_result_.getWriter()};
+        match_result.filter_paras_ = optimizer->getParas();
+        match_result.num_band_ = optimizer->getSuggestedNumBand();
         match_result_.publish();
         triggerAsyncUpdate();
+        return true;
     }
 
     void MatchFFTPanel::processMainFFT() {

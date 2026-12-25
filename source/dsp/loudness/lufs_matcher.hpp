@@ -73,6 +73,10 @@ namespace zldsp::loudness {
          * get the value of post audio loudness - pre audio loudness
          * @return
          */
+        void setDiff(const FloatType diff) {
+            loudness_diff_.store(diff, std::memory_order::relaxed);
+        }
+
         FloatType getDiff() const {
             return loudness_diff_.load(std::memory_order::relaxed);
         }

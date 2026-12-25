@@ -13,9 +13,13 @@
 namespace zlpanel {
     LogoPanel::LogoPanel(PluginProcessor&, zlgui::UIState& base,
                          const multilingual::TooltipHelper& tooltip_helper) :
+#if ZLEQUALIZER_TEXT_LOGO
+        base_(base) {
+#else
         base_(base),
         brand_drawable_(juce::Drawable::createFromImageData(BinaryData::zlaudio_svg, BinaryData::zlaudio_svgSize)),
         logo_drawable_(juce::Drawable::createFromImageData(BinaryData::logo_svg, BinaryData::logo_svgSize)) {
+#endif
         juce::ignoreUnused(tooltip_helper);
         setAlpha(.5f);
 
@@ -23,6 +27,14 @@ namespace zlpanel {
     }
 
     void LogoPanel::paint(juce::Graphics& g) {
+#if ZLEQUALIZER_TEXT_LOGO
+        // the logos are not covered by the license
+        g.setColour(base_.gui.getTextColour());
+        auto bound = getLocalBounds().toFloat();
+        g.setFont(bound.getHeight() * .5f);
+        g.drawText("ZL", bound.removeFromTop(bound.getHeight() * .5f), juce::Justification::centredLeft, false);
+        g.drawText("Equalizer", bound, juce::Justification::centredLeft, false);
+#else
         const auto temp_brand = brand_drawable_->createCopy();
         const auto temp_logo = logo_drawable_->createCopy();
         temp_brand->replaceColour(juce::Colours::black, base_.gui.getTextColour());
@@ -41,6 +53,7 @@ namespace zlpanel {
         bound.removeFromLeft(padding);
         const auto bound2 = bound.removeFromLeft(bound.getHeight()).toFloat();
         temp_logo->drawWithin(g, bound2, juce::RectanglePlacement::centred, 1.f);
+#endif
     }
 
     void LogoPanel::mouseEnter(const juce::MouseEvent&) {

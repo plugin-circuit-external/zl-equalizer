@@ -1,0 +1,48 @@
+title = "ZL Equalizer"
+description = "Equalizer with 24 bands, dynamic bands and linear phase."
+authors = ["zsliu98"]
+license = "AGPL-3.0-only"
+homepage = "https://github.com/ZL-Audio/ZLEqualizer"
+
+[upstream]
+repository = "https://github.com/ZL-Audio/ZLEqualizer"
+commit = "ba876721091e6288a4e6b21ab4e7de29f066a810"
+changes = "Built for WebAssembly, with the editor as a separate web module. The logos of ZL Audio and of the plugin, which aren't under its licence, are replaced by its name."
+
+# The panels' text, ASCII only
+[[component]]
+name = "Inter"
+kind = "font"
+license = "OFL-1.1"
+url = "https://github.com/rsms/inter"
+copyright = ["Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)"]
+paths = ["assets/font/Inter-Subset-Medium.ttf"]
+notice = ["licenses/inter_OFL.md"]
+
+# What Inter's subset doesn't have: the translated tooltips and the user's names of presets
+[[component]]
+name = "Noto Sans SC"
+kind = "font"
+license = "OFL-1.1"
+url = "https://github.com/notofonts/noto-cjk"
+copyright = ["© 2014-2021 Adobe (http://www.adobe.com/)."]
+paths = ["wclap/fonts/NotoSansSC-Medium-Subset.otf"]
+notice = ["wclap/fonts/LICENSE.txt"]
+
+# The README credits them, without saying which icons
+[[component]]
+name = "Material Symbols"
+license = "Apache-2.0"
+url = "https://github.com/google/material-design-icons"
+copyright = ["Google"]
+paths = ["assets/icons"]
+notice = ["licenses/material-design-icons_LICENSE.txt"]
+
+# Its LD_VAR2, for EQ match. The four routines that its text keeps from being passed on (PBUN, PNEW, PVAR, PSEN) aren't in NLopt
+[[component]]
+name = "Luksan's optimization subroutines, in NLopt"
+license = "LGPL-2.1-or-later"
+url = "https://github.com/stevengj/nlopt/tree/master/src/algs/luksan"
+copyright = ["Copyright Jan Vlcek, 2007", "Copyright Ladislav Luksan, 2007"]
+paths = ["nlopt/src/algs/luksan"]
+notice = ["nlopt/src/algs/luksan/COPYRIGHT"]
