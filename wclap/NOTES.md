@@ -33,6 +33,8 @@ difference is at most 0.0000006.
   only the characters in the tooltips. The names themselves are kept.
 - A fit of EQ match takes about three seconds instead of up to one. It is dropped when its panel closes or the bands change in the
   meantime, as by a loaded state. The original ends it, opens the panel again and replaces the bands.
+  Starting a fit switches all bands off, as in the original. If it is dropped because its panel closes, they stay off; only the host's
+  undo can bring them back.
 - While the host runs no audio, the sum curve doesn't follow the gain of dynamic bands: it comes from the audio.
 - As in the original, auto gain clips the output at 0 dB.
 
